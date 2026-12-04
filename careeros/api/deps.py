@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from careeros.ai.provider import LLMProvider, get_provider
 from careeros.auth import AuthError, AuthMode, auth_mode, resolve_session
 from careeros.auth.tokens import looks_like_session_token
-from careeros.db.models import User
+from careeros.db.models import User, set_viewer
 from careeros.db.session import new_session
 from careeros.pipeline import Pipeline
 from careeros.services import load_user
@@ -44,14 +44,25 @@ def current_user(request: Request, session: Session = Depends(get_db)) -> User:
     token = bearer(request)
     if token and looks_like_session_token(token):
         try:
-            return resolve_session(session, token)
+            user = resolve_session(session, token)
+            set_viewer(session, user.id)
+            return user
         except AuthError as exc:
             raise HTTPException(status_code=401, detail=str(exc)) from exc
 
     if auth_mode() is AuthMode.REQUIRED and not token:
         raise HTTPException(status_code=401, detail="Sign in to continue.")
 
+    from careeros.hosting import hosted
+
+    if hosted():
+        # Many people share this server, so there is no "the one profile" to
+        # fall back to: only a session token names an account.
+        raise HTTPException(status_code=401, detail="Sign in to continue.")
+
     user = load_user(session)
+    if user is not None:
+        set_viewer(session, user.id)
     if user is None:
         raise HTTPException(
             status_code=404,

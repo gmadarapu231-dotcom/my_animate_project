@@ -19,6 +19,7 @@ import {
   Panel,
   Row,
   Small,
+  PageHeader,
 } from '../../src/components/ui';
 import { useQuery, useSession } from '../../src/hooks';
 import { spacing } from '../../src/theme';
@@ -59,6 +60,7 @@ export default function JobsScreen() {
     <ListScreen
       header={
         <View>
+          <PageHeader label="jobs" title="Every role worth your time." subtitle="Ranked deadline first, then by how well you fit. Search in plain words." />
           <Panel>
             <Row gap={spacing.sm}>
               <Field

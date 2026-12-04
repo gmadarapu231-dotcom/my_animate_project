@@ -1,0 +1,63 @@
+# Render Blueprint: Dashboard -> New -> Blueprint -> pick this repo.
+# Creates the API (which also serves the web app), a Postgres database, and
+# the cron job that runs the autopilot for every account that turned it on.
+# Values marked `sync: false` are asked for once when the Blueprint is created.
+
+envVarGroups:
+  - name: careeros-shared
+    envVars:
+      - key: CAREEROS_HOSTED
+        value: "1"
+      # Signs sign-in tokens. Must be the same everywhere and survive deploys.
+      - key: CAREEROS_SESSION_SECRET
+        generateValue: true
+      # Optional: without it every engine runs its deterministic path.
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      # Sign-in codes are emailed. Any SMTP provider works (Resend, Postmark,
+      # SendGrid, Gmail with an app password).
+      - key: CAREEROS_SMTP_HOST
+        sync: false
+      - key: CAREEROS_SMTP_PORT
+        value: "587"
+      - key: CAREEROS_SMTP_USER
+        sync: false
+      - key: CAREEROS_SMTP_PASSWORD
+        sync: false
+      - key: CAREEROS_SMTP_FROM
+        sync: false
+      # Shown on /privacy as where to ask for account deletion.
+      - key: CAREEROS_CONTACT_EMAIL
+        sync: false
+
+databases:
+  - name: careeros-db
+    plan: basic-256mb
+    databaseName: careeros
+    user: careeros
+
+services:
+  - type: web
+    name: careeros-api
+    runtime: docker
+    plan: starter
+    healthCheckPath: /api/health
+    envVars:
+      - fromGroup: careeros-shared
+      - key: DATABASE_URL
+        fromDatabase:
+          name: careeros-db
+          property: connectionString
+
+  - type: cron
+    name: careeros-autopilot
+    runtime: docker
+    plan: starter
+    schedule: "0 */4 * * *"
+    dockerCommand: careeros autopilot once --all-users
+    envVars:
+      - fromGroup: careeros-shared
+      - key: DATABASE_URL
+        fromDatabase:
+          name: careeros-db
+          property: connectionString

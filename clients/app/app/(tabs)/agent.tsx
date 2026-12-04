@@ -21,6 +21,7 @@ import {
   Panel,
   Row,
   Small,
+  PageHeader,
 } from '../../src/components/ui';
 import { AgentAnswer, AgentTools } from '../../src/api';
 import { useAction, useQuery, useSession } from '../../src/hooks';
@@ -50,6 +51,7 @@ export default function AgentScreen() {
     <ListScreen
       header={
         <View>
+          <PageHeader label="agent" title="Ask the agent anything." subtitle="It drives the same engines as tools. It decides strategy, never the facts." />
           <Panel title="Ask the agent">
             <Small>
               Claude drives the CareerOS engines as tools and decides what to look at. It has

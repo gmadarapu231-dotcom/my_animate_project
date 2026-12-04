@@ -10,13 +10,21 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from careeros.hosting import refuse_when_hosted
 from careeros.api.deps import current_user, get_db
 from careeros.db.models import EmailDraft, EmailMessage, User
 from careeros.enums import DraftState
 from careeros.gmail.client import DEFAULT_QUERY, get_client
 from careeros.gmail.sync import GmailSync
 
-router = APIRouter(prefix="/api/email", tags=["email"])
+
+def _not_hosted() -> None:
+    refuse_when_hosted("Email tracking")
+
+
+router = APIRouter(
+    dependencies=[Depends(_not_hosted)],
+    prefix="/api/email", tags=["email"])
 
 
 class SyncRequest(BaseModel):

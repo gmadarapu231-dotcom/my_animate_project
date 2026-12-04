@@ -19,6 +19,7 @@ from careeros.api.routers import (
     email,
     insights,
     jobs,
+    onboarding,
     profile,
     resumes,
     sources,
@@ -59,6 +60,7 @@ app.include_router(sources.router)
 app.include_router(agent.router)
 app.include_router(jobs.router)
 app.include_router(profile.router)
+app.include_router(onboarding.router)
 app.include_router(resumes.router)
 app.include_router(applications.router)
 app.include_router(email.router)
@@ -122,6 +124,29 @@ def taxonomy_config() -> dict[str, Any]:
             "posting does not fit any of these - no code change required."
         ),
     }
+
+
+LEGAL_DIR = Path(__file__).resolve().parent.parent / "legal"
+#: Date shown on the privacy policy; bump it when the text changes.
+PRIVACY_UPDATED = "4 December 2026"
+
+
+@app.get("/privacy", include_in_schema=False)
+@app.get("/delete-account", include_in_schema=False)
+def privacy_policy() -> Response:
+    """The public privacy policy, including how to delete an account.
+
+    The Play Store links here twice: as the privacy policy, and as the web page
+    where someone can ask for their account to be deleted without the app.
+    Registered before the app's catch-all so a deep link never swallows it.
+    """
+    import html
+    import os
+
+    contact = html.escape(os.getenv("CAREEROS_CONTACT_EMAIL", "").strip() or "privacy@example.com")
+    page = (LEGAL_DIR / "privacy.html").read_text(encoding="utf-8")
+    page = page.replace("{{CONTACT}}", contact).replace("{{UPDATED}}", PRIVACY_UPDATED)
+    return Response(page, media_type="text/html")
 
 
 if DASHBOARD_DIR.exists():

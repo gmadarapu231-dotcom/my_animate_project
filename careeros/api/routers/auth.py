@@ -195,3 +195,39 @@ def _json(value: str) -> str:
     import json
 
     return json.dumps(value)
+
+
+class DeleteAccount(BaseModel):
+    confirm_email: str = Field(description="Typed by the person, so a stray tap cannot delete.")
+
+
+@router.post("/account/delete")
+def delete_account(
+    body: DeleteAccount, request: Request, session: Session = Depends(get_db)
+) -> dict[str, Any]:
+    """Delete the signed-in account and everything it owns.
+
+    Only a session token can do this, never the service token or open mode, so
+    the account deleted is always the one that signed in. Rows hang off `user`
+    with ON DELETE CASCADE, so one statement removes the profile, evidence,
+    résumés, applications, mail and agent history together.
+    """
+    from sqlalchemy import delete
+
+    from careeros.db.models import User
+
+    token = bearer(request)
+    if not token or not looks_like_session_token(token):
+        raise HTTPException(status_code=403, detail="Sign in to delete your account.")
+    try:
+        user = resolve_session(session, token)
+    except AuthError as exc:
+        raise HTTPException(status_code=401, detail=str(exc)) from exc
+    if body.confirm_email.strip().lower() != (user.email or "").lower():
+        raise HTTPException(status_code=422, detail="Type your account's email address to confirm.")
+
+    user_id, email = user.id, user.email
+    session.expunge(user)
+    session.execute(delete(User).where(User.id == user_id))
+    session.flush()
+    return {"deleted": True, "email": email}

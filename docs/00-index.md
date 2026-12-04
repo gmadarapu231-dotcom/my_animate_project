@@ -26,6 +26,7 @@ a finance role or a veterinary practice manager next week — with no code chang
 | 10 | [Development Roadmap](10-roadmap.md) | What Phase 1 shipped, Phases 2–5, risks |
 | 11 | [Agent Architecture](11-agent-architecture.md) | The tool-use loop, the 18-tool surface, and the capabilities deliberately withheld |
 | 12 | [Client Architecture](12-client-architecture.md) | The universal app (iOS/Android/web from one component tree), transport security, and what is and isn't verified |
+| 13 | [Releasing on Google Play](13-play-store-release.md) | Hosting on Render, the Android build, and every Play Console form, with the answers |
 
 ## Two ways to run
 

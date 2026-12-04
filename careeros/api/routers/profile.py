@@ -9,6 +9,7 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from careeros.hosting import refuse_when_hosted
 from careeros.api.deps import current_user, get_db
 from careeros.config import countries
 from careeros.db.models import CareerTrack, EvidenceItem, User, WorkAuthorization
@@ -105,6 +106,7 @@ def get_profile(
 
 @router.post("/load")
 def load(payload: LoadProfileRequest, session: Session = Depends(get_db)) -> dict[str, Any]:
+    refuse_when_hosted("Loading a profile from a server file")
     user = load_profile(session, payload.path)
     return {"loaded": True, "user_id": user.id, "email": user.email}
 

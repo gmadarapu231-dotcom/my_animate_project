@@ -2,7 +2,7 @@
 import { Link } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
-import { Body, Button, Caveat, Chip, ErrorNote, ListScreen, Panel, Row, Small } from '../../src/components/ui';
+import { Body, Button, Caveat, Chip, ErrorNote, ListScreen, Panel, Row, Small, PageHeader } from '../../src/components/ui';
 import { useQuery, useSession } from '../../src/hooks';
 import { titleCase } from '../../src/format';
 import { spacing, type, usePalette } from '../../src/theme';
@@ -23,6 +23,7 @@ export default function TodayScreen() {
     <ListScreen
       header={
         <View>
+          <PageHeader label="today" title="What to apply for today." subtitle="The strongest openings right now, and what your outcomes are teaching the system." />
           <Panel title="What should I apply for today?">
             {recommendation.error ? (
               <ErrorNote message={recommendation.error.message} onRetry={recommendation.refresh} />

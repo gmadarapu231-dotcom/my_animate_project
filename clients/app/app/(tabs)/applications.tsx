@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { Table } from '../../src/components/Table';
-import { Body, Button, Chip, ListScreen, Panel, Row, Small } from '../../src/components/ui';
+import { Body, Button, Chip, ListScreen, Panel, Row, Small, PageHeader } from '../../src/components/ui';
 import { ApplicationRow } from '../../src/api';
 import { relativeDate, score, titleCase } from '../../src/format';
 import { useAction, useQuery, useSession } from '../../src/hooks';
@@ -31,6 +31,7 @@ export default function ApplicationsScreen() {
     <ListScreen
       header={
         <View>
+          <PageHeader label="pipeline" title="Where every application stands." subtitle="Statuses move on their own as replies arrive. You can change any of them." />
           <Panel title="Pipeline">
             <Row>
               {Object.entries(counts).map(([status, count]) => (

@@ -29,9 +29,11 @@ _SessionFactory: sessionmaker[Session] | None = None
 
 
 def database_url() -> str:
-    url = os.getenv("CAREEROS_DATABASE_URL")
+    url = os.getenv("CAREEROS_DATABASE_URL") or os.getenv("DATABASE_URL")
     if url:
-        return url
+        from careeros.hosting import normalise_database_url
+
+        return normalise_database_url(url)
     DEFAULT_DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     return f"sqlite:///{DEFAULT_DB_PATH}"
 
@@ -90,10 +92,32 @@ def reset_engine() -> None:
 
 
 def init_db(seed_domains: bool = True) -> None:
+    rebuild_derived_tables()
     Base.metadata.create_all(get_engine())
     add_missing_columns()
     if seed_domains:
         sync_domain_taxonomy()
+
+
+#: Tables that hold only computed results, and the column whose absence marks
+#: the older shape. Rankings used to be one per job; they are now one per
+#: account per job, which changes a unique constraint, and an ALTER cannot do
+#: that portably. These rows are recomputed on the next pass, so dropping the
+#: old table loses nothing a person entered.
+_DERIVED_REBUILDS = {"priority_score": "user_id"}
+
+
+def rebuild_derived_tables() -> None:
+    engine = get_engine()
+    inspector = inspect(engine)
+    live = set(inspector.get_table_names())
+    for table, marker in _DERIVED_REBUILDS.items():
+        if table not in live:
+            continue
+        if marker in {c["name"] for c in inspector.get_columns(table)}:
+            continue
+        Base.metadata.tables[table].drop(engine)
+        logger.info("rebuilt %s for per-account rankings; it refills on the next pass", table)
 
 
 def add_missing_columns() -> None:

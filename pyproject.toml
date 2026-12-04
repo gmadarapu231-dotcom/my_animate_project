@@ -23,6 +23,8 @@ ai = ["anthropic>=1.0"]
 gmail = ["google-api-python-client>=2.100", "google-auth-oauthlib>=1.2"]
 # Reading a PDF résumé. .txt/.md/.docx need nothing.
 resume = ["pypdf>=4.0"]
+# The hosted server's database driver (Render, Railway, Fly... all give Postgres).
+postgres = ["psycopg[binary]>=3.1"]
 dev = ["pytest>=8.0", "httpx>=0.27"]
 
 [project.scripts]
@@ -37,6 +39,7 @@ careeros = [
     "config/taxonomy/*.yaml",
     "config/sources/*.yaml",
     "dashboard/*.html",
+    "legal/*.html",
 ]
 
 [tool.pytest.ini_options]

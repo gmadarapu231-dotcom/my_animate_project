@@ -113,7 +113,8 @@ The file says so if you try:
 python3 -m http.server 8000    # in the folder containing the file
 ```
 
-Screens: **Jobs** (ranked, filters, natural-language search) · **Today**
+Screens: **Autopilot** (the four stages of the last pass, the approval queue,
+and the switches for how hands-off it runs) · **Jobs** (ranked, filters, natural-language search) · **Today**
 (what to apply for + learning signals) · **Pipeline** (lifecycle) ·
 **Insights** (funnel + breakdowns) · **Agent** (the loop, with its tool trace) ·
 job detail with the tailor/cover-letter/prepare actions · Settings.
@@ -141,6 +142,15 @@ browser with zero console errors, at desktop and phone widths. The iOS and
 Android targets typecheck and bundle but were **not run** — there is no mobile
 simulator in the environment this was built in. See
 [`docs/12-client-architecture.md`](docs/12-client-architecture.md).*
+
+### Hosting it and releasing on Google Play
+
+`Dockerfile` builds one image with the API and the web app; `render.yaml` sets
+up the server, a Postgres database and a cron job that runs the autopilot for
+every account that switched it on. With `CAREEROS_HOSTED=1` every request
+signs in and each account's data and rankings stay separate. The whole path to
+a Play Store listing, including the answers to each Play Console form, is in
+[`docs/13-play-store-release.md`](docs/13-play-store-release.md).
 
 ## Quick start
 
@@ -191,6 +201,9 @@ careeros search "QUERY"            natural-language search
 careeros recommend                 what should I apply for today?
 careeros analytics                 funnel + career learning signals
 careeros agent "QUESTION"          the agentic loop (needs model access)
+careeros autopilot [once|loop]     find, prep, apply, track on a timer (off + dry run by default)
+careeros autopilot queue           applications waiting for your yes
+careeros autopilot approve JOB_ID  re-check the guardrails and send that one
 careeros agent-runs                audit trail of past agent runs
 careeros email-sync [MAILBOX]      classify job mail, draft replies
 careeros gmail-auth                OAuth consent flow (never a password)

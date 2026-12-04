@@ -19,7 +19,13 @@ from sqlalchemy.orm import Session
 from careeros.ai.provider import LLMProvider, get_provider
 from careeros.ai.schemas import SearchFilterOut
 from careeros.config import countries, taxonomy
-from careeros.db.models import EligibilityAssessment, Job, JobClassification, PriorityScore
+from careeros.db.models import (
+    EligibilityAssessment,
+    Job,
+    JobClassification,
+    PriorityScore,
+    set_viewer,
+)
 from careeros.engines.textutil import normalize
 from careeros.enums import AuthVerdict
 
@@ -249,6 +255,8 @@ def run_search(
     today: date | None = None,
 ) -> list[Job]:
     today = today or date.today()
+    if user_id is not None:
+        set_viewer(session, user_id)
     stmt = select(Job).where(Job.archived.is_(False))
 
     if filters.countries:
@@ -277,6 +285,8 @@ def run_search(
             stmt = stmt.where(JobClassification.seniority.in_(filters.seniority))
     if filters.min_match_score is not None or filters.min_ats_score is not None:
         stmt = stmt.join(PriorityScore, PriorityScore.job_id == Job.id)
+        if user_id is not None:
+            stmt = stmt.where(PriorityScore.user_id == user_id)
         if filters.min_match_score is not None:
             stmt = stmt.where(PriorityScore.match_score >= filters.min_match_score)
 
