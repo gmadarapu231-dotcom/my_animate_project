@@ -6,6 +6,7 @@
  * way to diagnose a 401.
  */
 import { router } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
@@ -21,6 +22,10 @@ export default function SettingsScreen() {
   const [baseUrl, setBaseUrl] = useState(settings.baseUrl);
   const [token, setToken] = useState(settings.token ?? '');
   const [saved, setSaved] = useState(false);
+  // A store build is pointed at the hosted server, so the server fields are
+  // developer tools there: tucked behind "Advanced" instead of up front.
+  const storeBuild = !!process.env.EXPO_PUBLIC_CAREEROS_API_URL;
+  const [advanced, setAdvanced] = useState(false);
 
   useEffect(() => {
     if (ready) {
@@ -62,6 +67,22 @@ export default function SettingsScreen() {
     <Screen>
       <AccountPanel />
 
+      <Panel title="Privacy">
+        <Small>What it stores, who processes it, and how to delete everything.</Small>
+        <Row style={{ marginTop: spacing.md }} gap={spacing.sm}>
+          <Button
+            label="Read the privacy policy"
+            small
+            onPress={() => WebBrowser.openBrowserAsync(`${settings.baseUrl}/privacy`)}
+          />
+          {storeBuild ? (
+            <Button label={advanced ? 'Hide advanced' : 'Advanced'} small onPress={() => setAdvanced(!advanced)} />
+          ) : null}
+        </Row>
+      </Panel>
+
+      {storeBuild && !advanced ? null : (
+      <>
       <Panel title="Server">
         <Field
           label="API base URL"
@@ -129,6 +150,8 @@ export default function SettingsScreen() {
           </>
         )}
       </Panel>
+      </>
+      )}
     </Screen>
   );
 }
@@ -176,6 +199,11 @@ function AccountPanel() {
             />
             <Button label="Switch account" small onPress={() => router.push('/signin')} />
           </Row>
+          <DeleteAccount email={signedIn.user.email} onDeleted={async () => {
+            await session.update({ ...session.settings, token: null });
+            session.recheck();
+            info.refresh();
+          }} />
         </>
       ) : (
         <>
@@ -190,5 +218,60 @@ function AccountPanel() {
         </>
       )}
     </Panel>
+  );
+}
+
+
+/** Permanent, so it asks for the address to be typed rather than a second tap. */
+function DeleteAccount({ email, onDeleted }: { email: string; onDeleted: () => Promise<void> }) {
+  const { client } = useSession();
+  const [open, setOpen] = useState(false);
+  const [typed, setTyped] = useState('');
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  if (!open) {
+    return (
+      <View style={{ marginTop: spacing.lg }}>
+        <Divider />
+        <Button label="Delete my account" variant="danger" small onPress={() => setOpen(true)} />
+      </View>
+    );
+  }
+  return (
+    <View style={{ marginTop: spacing.lg }}>
+      <Divider />
+      <Body style={{ fontWeight: '600' }}>Delete your account and all its data</Body>
+      <Small style={{ marginTop: 2 }}>
+        Your profile, résumés, evidence, applications and history are removed for good.
+        Applications already sent to employers stay with them.
+      </Small>
+      <View style={{ marginTop: spacing.sm }}>
+        <Field label={`Type ${email} to confirm`} value={typed} onChangeText={setTyped} placeholder={email} />
+      </View>
+      {error ? <Small style={{ marginTop: spacing.xs }}>{error}</Small> : null}
+      <Row gap={spacing.sm} style={{ marginTop: spacing.sm }}>
+        <Button
+          label="Delete for good"
+          variant="danger"
+          small
+          pending={pending}
+          disabled={typed.trim().toLowerCase() !== email.toLowerCase()}
+          onPress={async () => {
+            setPending(true);
+            setError(null);
+            try {
+              await client.deleteAccount(typed);
+              await onDeleted();
+            } catch (e) {
+              setError((e as Error).message);
+            } finally {
+              setPending(false);
+            }
+          }}
+        />
+        <Button label="Cancel" small onPress={() => setOpen(false)} />
+      </Row>
+    </View>
   );
 }

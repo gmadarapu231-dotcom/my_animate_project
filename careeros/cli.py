@@ -771,6 +771,35 @@ def cmd_autopilot(args: argparse.Namespace) -> None:
         print(f"In the foreground instead:  {binary} autopilot loop")
         return
 
+    if action == "once" and args.all_users:
+        from careeros.autopilot import run_for_everyone
+
+        try:
+            with RunLock():
+                with session_scope() as session:
+                    results = run_for_everyone(
+                        session, discover_jobs=not args.no_discover, use_ai=not args.no_ai
+                    )
+                    summary = [
+                        {"user_id": u.id, "email": u.email, **r.to_dict()["counts"],
+                         "errors": r.errors, "skipped": r.skipped_reason}
+                        for u, r in results
+                    ]
+        except AlreadyRunning as exc:
+            print(str(exc), file=sys.stderr)
+            raise SystemExit(1)
+        if args.json:
+            print(json.dumps(summary, indent=2, default=str))
+        else:
+            print(f"{len(summary)} account(s) with the autopilot on.")
+            for row in summary:
+                print(
+                    f"  #{row['user_id']:<5} sent {row['submitted']}, waiting "
+                    f"{row['awaiting_approval']}, errors {len(row['errors'])}"
+                    + (f"  ({row['skipped']})" if row["skipped"] else "")
+                )
+        return
+
     if action == "once":
         try:
             with RunLock():
@@ -1179,6 +1208,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--no-discover", action="store_true", help="once/loop: skip the search step")
     p.add_argument("--no-ai", action="store_true", help="once/loop: heuristics only")
     p.add_argument("--passes", type=int, help="loop: stop after this many passes")
+    p.add_argument("--all-users", action="store_true",
+                   help="once: one pass for every account that switched it on (hosted servers)")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_autopilot)
 

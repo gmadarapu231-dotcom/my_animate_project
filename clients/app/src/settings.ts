@@ -19,11 +19,15 @@ export type Settings = { baseUrl: string; token: string | null };
 
 /**
  * Best default per platform:
+ * - a store build: the hosted server baked in as EXPO_PUBLIC_CAREEROS_API_URL.
  * - web: same origin, because the FastAPI app serves this build itself.
  * - native: the dev machine's LAN address, inferred from the Expo dev server
  *   when available, since that is where the API almost certainly runs.
  */
 export function defaultBaseUrl(): string {
+  // A store build is pointed at the hosted server at build time (eas.json).
+  const hosted = process.env.EXPO_PUBLIC_CAREEROS_API_URL;
+  if (hosted) return hosted.replace(/\/+$/, '');
   if (Platform.OS === 'web') {
     if (typeof window !== 'undefined' && window.location?.origin) {
       return window.location.origin;

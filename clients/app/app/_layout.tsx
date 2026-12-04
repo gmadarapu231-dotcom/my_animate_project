@@ -34,6 +34,7 @@ export default function RootLayout() {
             <Stack.Screen name="job" options={{ title: 'Job' }} />
             <Stack.Screen name="settings" options={{ title: 'Settings', presentation: 'modal' }} />
             <Stack.Screen name="signin" options={{ title: 'Sign in', presentation: 'modal' }} />
+            <Stack.Screen name="onboarding" options={{ title: 'Set up' }} />
           </Stack>
         </ThemeProvider>
       </SessionContext.Provider>

@@ -13,13 +13,15 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#2f5fd0",
+        "backgroundColor": "#0e0e10",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.careeros.app"
+      "package": "com.careeros.app",
+      "versionCode": 1,
+      "permissions": []
     },
     "web": {
       "bundler": "metro",
@@ -27,8 +29,8 @@
       "favicon": "./assets/images/favicon.png",
       "name": "CareerOS",
       "shortName": "CareerOS",
-      "themeColor": "#2f5fd0",
-      "backgroundColor": "#f6f7f9"
+      "themeColor": "#0e0e10",
+      "backgroundColor": "#f7f6f2"
     },
     "plugins": [
       "expo-router",
@@ -44,6 +46,6 @@
     "experiments": {
       "typedRoutes": true
     },
-    "description": "Universal AI career operating system - any profession, any country."
+    "description": "Your job search on autopilot: finds roles, tailors a fact-checked r\u00e9sum\u00e9, applies with your sign-off and tracks replies."
   }
 }

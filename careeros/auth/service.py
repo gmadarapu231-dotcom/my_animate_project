@@ -55,6 +55,10 @@ def _now() -> datetime:
 
 
 def auth_mode() -> AuthMode:
+    from careeros.hosting import hosted
+
+    if hosted():
+        return AuthMode.REQUIRED
     configured = os.getenv("CAREEROS_AUTH", "").strip().lower()
     if configured in ("required", "on", "1", "true"):
         return AuthMode.REQUIRED

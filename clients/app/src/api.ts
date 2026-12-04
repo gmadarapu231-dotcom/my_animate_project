@@ -486,6 +486,32 @@ export type ApprovalResult = {
   job_id?: number;
 };
 
+// ---------------------------------------------------------------------------
+// Onboarding
+// ---------------------------------------------------------------------------
+export type OnboardingStatus = {
+  complete: boolean;
+  steps: { key: 'resume' | 'work_authorization' | 'track' | 'verify'; label: string; done: boolean }[];
+  evidence: number;
+  verified: number;
+  tracks: { id: number; name: string; domain: string }[];
+  work_authorization: { country: string; status_id: string; needs_sponsorship: boolean }[];
+};
+
+export type CountryStatuses = {
+  country: string;
+  name: string;
+  statuses: { id: string; label: string; needs_sponsorship_now: boolean }[];
+};
+
+export type EvidenceFact = {
+  id: number;
+  kind: string;
+  text: string;
+  role_title: string | null;
+  verified: boolean;
+};
+
 export type ClientConfig = { baseUrl: string; token?: string | null };
 
 const TIMEOUT_MS = 120_000;   // the agent loop can legitimately take a while
@@ -683,6 +709,39 @@ export class CareerOsClient {
 
   decline = (jobId: number) =>
     this.request<ApprovalResult>(`/api/autopilot/queue/${jobId}/decline`, { method: 'POST' });
+
+  deleteAccount = (confirmEmail: string) =>
+    this.request<{ deleted: boolean; email: string }>('/api/auth/account/delete', {
+      method: 'POST',
+      body: { confirm_email: confirmEmail },
+    });
+
+  // -- onboarding --------------------------------------------------------
+  onboarding = () => this.request<OnboardingStatus>('/api/onboarding');
+
+  onboardingCountries = () =>
+    this.request<{ countries: CountryStatuses[] }>('/api/onboarding/countries');
+
+  uploadResume = (body: { filename?: string; content_base64?: string; text?: string }) =>
+    this.request<{ status: OnboardingStatus; search_terms: string[]; track: { name: string } | null }>(
+      '/api/onboarding/resume',
+      { method: 'POST', body: { ...body, use_ai: true } },
+    );
+
+  setWorkAuthorization = (country: string, statusId: string) =>
+    this.request<{ status: OnboardingStatus }>('/api/onboarding/work-authorization', {
+      method: 'POST',
+      body: { country, status_id: statusId },
+    });
+
+  evidenceFacts = () =>
+    this.request<{ count: number; items: EvidenceFact[] }>('/api/onboarding/evidence');
+
+  verifyFacts = (ids: number[], verified = true) =>
+    this.request<{ changed: number; status: OnboardingStatus }>('/api/onboarding/verify', {
+      method: 'POST',
+      body: { ids, verified },
+    });
 
   // -- email -------------------------------------------------------------
   emails = () =>

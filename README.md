@@ -143,6 +143,15 @@ Android targets typecheck and bundle but were **not run** — there is no mobile
 simulator in the environment this was built in. See
 [`docs/12-client-architecture.md`](docs/12-client-architecture.md).*
 
+### Hosting it and releasing on Google Play
+
+`Dockerfile` builds one image with the API and the web app; `render.yaml` sets
+up the server, a Postgres database and a cron job that runs the autopilot for
+every account that switched it on. With `CAREEROS_HOSTED=1` every request
+signs in and each account's data and rankings stay separate. The whole path to
+a Play Store listing, including the answers to each Play Console form, is in
+[`docs/13-play-store-release.md`](docs/13-play-store-release.md).
+
 ## Quick start
 
 ```bash

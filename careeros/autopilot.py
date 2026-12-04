@@ -49,6 +49,7 @@ from careeros.db.models import (
     Application,
     ApplicationEvent,
     AtsAssessment,
+    CareerTrack,
     CoverLetter,
     EligibilityAssessment,
     EvidenceItem,
@@ -58,6 +59,7 @@ from careeros.db.models import (
     PriorityScore,
     ResumeDocument,
     User,
+    set_viewer,
 )
 from careeros.enums import ApplicationStatus, VerificationState
 from careeros.sources.base import SourceRegistry
@@ -312,11 +314,15 @@ def _assessments(
         )
     ).first()
     matches = session.scalars(
-        select(MatchAssessment).where(MatchAssessment.job_id == job_id)
+        select(MatchAssessment)
+        .join(CareerTrack, CareerTrack.id == MatchAssessment.track_id)
+        .where(MatchAssessment.job_id == job_id, CareerTrack.user_id == user.id)
     ).all()
     best = max(matches, key=lambda m: m.match_score) if matches else None
     priority = session.scalars(
-        select(PriorityScore).where(PriorityScore.job_id == job_id)
+        select(PriorityScore).where(
+            PriorityScore.job_id == job_id, PriorityScore.user_id == user.id
+        )
     ).first()
     return eligibility, best, priority
 
@@ -377,8 +383,16 @@ def _record(
 
 
 def _default_mailbox() -> Any | None:
-    """The mailbox to watch for replies, only when one is actually connected."""
+    """The mailbox to watch for replies, only when one is actually connected.
+
+    On a hosted server the configured mailbox is the operator's, never the
+    account being processed, so there is none.
+    """
     from careeros.gmail.client import OAuthGmailClient, get_client
+    from careeros.hosting import hosted
+
+    if hosted():
+        return None
 
     if os.getenv("CAREEROS_LOCAL_MAILBOX"):
         return get_client()
@@ -655,6 +669,9 @@ def run_once(
 
     report = PassReport(started_at=_now())
     user = user or load_user(session)
+    if user is not None:
+        # Rankings are per account; everything below reads this person's.
+        set_viewer(session, user.id)
     if user is None:
         report.skipped_reason = "no profile on this server yet"
         report.finished_at = _now()
@@ -776,6 +793,27 @@ def run_once(
     session.add(run)
     session.flush()
     return report
+
+
+def run_for_everyone(session: Session, **pass_options: Any) -> list[tuple[User, PassReport]]:
+    """One pass per account that has switched the autopilot on.
+
+    This is the hosted case: many people signed in to one server, one cron job
+    every few hours. Each account runs under its own policy and its own caps;
+    a failure in one account is recorded and the next one still runs.
+    """
+    results: list[tuple[User, PassReport]] = []
+    for user in session.scalars(select(User).order_by(User.id)).all():
+        if not load_policy(user).enabled:
+            continue
+        try:
+            report = run_once(session, user, **pass_options)
+        except Exception as exc:  # noqa: BLE001 - one account is not the run
+            logger.exception("autopilot pass failed for user %s", user.id)
+            report = PassReport(started_at=_now(), finished_at=_now())
+            report.errors.append(f"{type(exc).__name__}: {exc}")
+        results.append((user, report))
+    return results
 
 
 # ---------------------------------------------------------------------------

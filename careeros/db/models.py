@@ -58,6 +58,23 @@ class Base(DeclarativeBase):
     type_annotation_map = {dict[str, Any]: JSON, list[Any]: JSON}
 
 
+#: `Session.info` key naming the account a session is working for. A request
+#: serves one signed-in person and an autopilot pass serves one account, so
+#: the session is the natural place to say whose rankings `Job.priority` reads.
+VIEWER_KEY = "careeros.viewer_id"
+
+
+def set_viewer(session: Any, user_id: int | None) -> None:
+    session.info[VIEWER_KEY] = user_id
+
+
+def viewer_of(instance: Any) -> int | None:
+    from sqlalchemy.orm import object_session
+
+    session = object_session(instance)
+    return session.info.get(VIEWER_KEY) if session is not None else None
+
+
 class TimestampMixin:
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
@@ -344,9 +361,23 @@ class Job(Base, TimestampMixin):
     classification: Mapped[Optional["JobClassification"]] = relationship(
         back_populates="job", uselist=False, cascade="all, delete-orphan"
     )
-    priority: Mapped[Optional["PriorityScore"]] = relationship(
-        back_populates="job", uselist=False, cascade="all, delete-orphan"
+    #: One ranking per account: the same posting ranks differently for
+    #: different people. Read it through `priority`, which picks the row for
+    #: whoever the session is working for (see `set_viewer`).
+    priorities: Mapped[list["PriorityScore"]] = relationship(
+        back_populates="job", cascade="all, delete-orphan"
     )
+
+    @property
+    def priority(self) -> Optional["PriorityScore"]:
+        rows = self.priorities
+        if not rows:
+            return None
+        viewer = viewer_of(self)
+        if viewer is None:
+            # A single-person install (the CLI) has one ranking per job.
+            return rows[0]
+        return next((r for r in rows if r.user_id == viewer), None)
     applications: Mapped[list["Application"]] = relationship(back_populates="job")
 
 
@@ -456,9 +487,13 @@ class PriorityScore(Base, TimestampMixin):
     """Ranking inputs and the composite. A deadline today always floats to #1."""
 
     __tablename__ = "priority_score"
+    __table_args__ = (UniqueConstraint("user_id", "job_id", name="uq_priority_user_job"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    job_id: Mapped[int] = mapped_column(ForeignKey("job.id", ondelete="CASCADE"), unique=True)
+    job_id: Mapped[int] = mapped_column(ForeignKey("job.id", ondelete="CASCADE"), index=True)
+    user_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("user.id", ondelete="CASCADE"), index=True
+    )
 
     match_score: Mapped[float] = mapped_column(Float, default=0.0)
     eligibility_score: Mapped[float] = mapped_column(Float, default=0.0)
@@ -471,7 +506,7 @@ class PriorityScore(Base, TimestampMixin):
     best_track_id: Mapped[Optional[int]] = mapped_column(ForeignKey("career_track.id", ondelete="SET NULL"))
     explanation: Mapped[list[Any]] = mapped_column(JSON, default=list)
 
-    job: Mapped[Job] = relationship(back_populates="priority")
+    job: Mapped[Job] = relationship(back_populates="priorities")
 
 
 # ===========================================================================

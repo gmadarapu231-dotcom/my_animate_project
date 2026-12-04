@@ -32,6 +32,8 @@ from careeros.db.models import (
     MatchAssessment,
     PipelineRun,
     PriorityScore,
+    VIEWER_KEY,
+    set_viewer,
     Recommendation,
     ResumeDocument,
     User,
@@ -268,6 +270,7 @@ class Pipeline:
         stats = stats or StageStats()
         today = today or date.today()
         registry = countries()
+        set_viewer(self.session, user.id)
 
         targets = list(jobs) if jobs is not None else self.session.scalars(
             select(Job).where(Job.archived.is_(False))
@@ -289,6 +292,7 @@ class Pipeline:
                 best_track, best_match = self._assess_match(job, classification, profile, tracks, stats)
                 self._score_ats(job, classification, user, profile, certs, education, stats)
                 self._score_priority(
+                    user=user,
                     job=job,
                     match=best_match,
                     eligibility_score=eligibility.score if eligibility else 50.0,
@@ -443,6 +447,7 @@ class Pipeline:
 
     def _score_priority(
         self,
+        user: User,
         job: Job,
         match: MatchResult,
         eligibility_score: float,
@@ -460,7 +465,9 @@ class Pipeline:
             applicant_count=job.applicant_count,
             today=today,
         )
-        row = job.priority or PriorityScore(job_id=job.id)
+        row = next((r for r in job.priorities if r.user_id == user.id), None) or PriorityScore(
+            job_id=job.id, user_id=user.id
+        )
         row.match_score = result.match_score
         row.eligibility_score = result.eligibility_score
         row.urgency_score = result.urgency_score
@@ -481,11 +488,22 @@ class Pipeline:
     # ------------------------------------------------------------------
     # 4. Ranking + tailoring
     # ------------------------------------------------------------------
-    def ranked_jobs(self, limit: int | None = None, include_archived: bool = False) -> list[Job]:
+    def ranked_jobs(
+        self, limit: int | None = None, include_archived: bool = False, user_id: int | None = None
+    ) -> list[Job]:
+        """Jobs ranked for one account: the caller's, or the session's viewer."""
+        user_id = user_id if user_id is not None else self.session.info.get(VIEWER_KEY)
+        if user_id is None:
+            user = load_user(self.session)
+            user_id = user.id if user is not None else None
+        if user_id is not None:
+            set_viewer(self.session, user_id)
         stmt = select(Job).join(PriorityScore, PriorityScore.job_id == Job.id)
+        if user_id is not None:
+            stmt = stmt.where(PriorityScore.user_id == user_id)
         if not include_archived:
             stmt = stmt.where(Job.archived.is_(False))
-        jobs = list(self.session.scalars(stmt).all())
+        jobs = list(self.session.scalars(stmt.distinct()).all())
         jobs.sort(key=lambda j: self._sort_key(j))
         return jobs[:limit] if limit else jobs
 

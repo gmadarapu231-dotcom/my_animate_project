@@ -1,0 +1,11 @@
+.git
+**/__pycache__
+**/*.pyc
+*.egg-info
+.pytest_cache
+.venv
+clients/app/node_modules
+clients/app/dist
+clients/app/dist-demo
+clients/demo-page
+tests

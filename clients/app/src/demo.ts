@@ -263,6 +263,26 @@ export class DemoClient extends CareerOsClient {
 
   drafts = () => settle({ count: 0, drafts: [] as any[] });
 
+  // Setting up an account needs a server to store it on; the demo says so
+  // rather than pretending, and reports the sample profile as already set up.
+  onboarding = () =>
+    settle({
+      complete: true,
+      steps: [
+        { key: 'resume' as const, label: 'Add your résumé', done: true },
+        { key: 'work_authorization' as const, label: 'Say where you can work', done: true },
+        { key: 'track' as const, label: "Pick what you're looking for", done: true },
+        { key: 'verify' as const, label: 'Confirm the facts it found', done: true },
+      ],
+      evidence: 0,
+      verified: 0,
+      tracks: [],
+      work_authorization: [],
+    });
+
+  uploadResume = () =>
+    Promise.reject(new ApiError('The demo has no server to store a résumé on.', 501));
+
   // The autopilot: a real live pass, captured while every application waited
   // for approval, so nothing in it ever reached an employer. Toggles and
   // decisions are in-memory; approving cannot send anything from here.

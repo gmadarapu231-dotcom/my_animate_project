@@ -6,7 +6,7 @@
  * that decide how hands-off it is. Sending for real is always two explicit
  * steps away: turn off the dry run, then turn off "ask before each send".
  */
-import { Link } from 'expo-router';
+import { Link, router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
@@ -54,6 +54,7 @@ export default function AutopilotScreen() {
   const p = usePalette();
   const described = useQuery(() => client.autopilot(), []);
   const queue = useQuery(() => client.autopilotQueue(), []);
+  const setup = useQuery(() => client.onboarding(), []);
   const [report, setReport] = useState<AutopilotReport | null>(null);
   const [running, setRunning] = useState(false);
   const [saving, setSaving] = useState<string | null>(null);
@@ -147,8 +148,28 @@ export default function AutopilotScreen() {
             </Row>
           </View>
 
-          {described.error ? (
+          {described.error?.isAuthError ? (
+            <Panel title="Sign in to start">
+              <Body muted>Your applications, résumé and settings live in your account.</Body>
+              <Row style={{ marginTop: spacing.md }}>
+                <Button label="Sign in" variant="primary" onPress={() => router.push('/signin')} />
+              </Row>
+            </Panel>
+          ) : described.error ? (
             <ErrorNote message={described.error.message} onRetry={described.refresh} />
+          ) : null}
+          {setup.data && !setup.data.complete ? (
+            <Panel accent={p.signal}>
+              <Body style={{ fontWeight: '600' }}>
+                {`Finish setting up · ${setup.data.steps.filter((s) => s.done).length} of ${setup.data.steps.length} done`}
+              </Body>
+              <Small style={{ marginTop: 2 }}>
+                {setup.data.steps.filter((s) => !s.done).map((s) => s.label).join(' · ')}
+              </Small>
+              <Row style={{ marginTop: spacing.md }}>
+                <Button label="Continue setup" variant="primary" onPress={() => router.push('/onboarding')} />
+              </Row>
+            </Panel>
           ) : null}
           {error ? <ErrorNote message={error} /> : null}
           {message ? (
