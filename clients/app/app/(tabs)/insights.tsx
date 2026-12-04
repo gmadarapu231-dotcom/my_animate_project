@@ -8,7 +8,7 @@
 import { View } from 'react-native';
 
 import { Column, Table } from '../../src/components/Table';
-import { Caveat, Chip, ListScreen, Panel, Row, Small, StatTile } from '../../src/components/ui';
+import { Caveat, Chip, ListScreen, Panel, Row, Small, StatTile, PageHeader } from '../../src/components/ui';
 import { FunnelStats } from '../../src/api';
 import { useQuery, useSession } from '../../src/hooks';
 import { spacing } from '../../src/theme';
@@ -42,6 +42,7 @@ export default function InsightsScreen() {
     <ListScreen
       header={
         <View>
+          <PageHeader label="insights" title="What's working, and what isn't." subtitle="Your funnel by track, domain and country. Small samples are labelled as such." />
           <Panel title="Funnel">
             {overall ? (
               <>

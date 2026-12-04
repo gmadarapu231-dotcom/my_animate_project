@@ -204,6 +204,46 @@ html { scroll-behavior: smooth; }
 .mock .tl.on b { color: var(--ink); }
 .mock .tl b { font-weight: 500; color: var(--ink-2); }
 
+
+/* --- the source strip under the hero -------------------------------------- */
+.strip { border-top: 1px solid var(--line); }
+.strip .wrap { padding-block: 26px 30px; text-align: center; }
+.strip p { margin: 0 0 14px; font-size: 12.5px; color: var(--ink-2); }
+.marks { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 28px; }
+.marks span { font: 700 17px/1 "Inter Tight", Inter, sans-serif; letter-spacing: -.02em; color: var(--ink-2); opacity: .8; white-space: nowrap; }
+
+/* --- platforms ------------------------------------------------------------ */
+.plats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 28px; }
+@media (max-width: 900px) { .plats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .plats { grid-template-columns: minmax(0, 1fr); } }
+.plat { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 20px; display: flex; flex-direction: column; gap: 8px; }
+.plat .ico { width: 38px; height: 38px; border-radius: 11px; background: var(--chip); display: grid; place-items: center; font-size: 18px; }
+.plat h3 { margin: 4px 0 0; font: 700 18px/1.2 "Inter Tight", Inter, sans-serif; letter-spacing: -.02em; }
+.plat p { margin: 0; font-size: 14px; line-height: 1.55; color: var(--ink-2); flex: 1; }
+.plat code { font-family: "JetBrains Mono", monospace; font-size: 11.5px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; display: block; overflow-x: auto; white-space: nowrap; }
+
+/* --- modes (laid out like pricing tiers) --------------------------------- */
+.tiers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 28px; }
+@media (max-width: 860px) { .tiers { grid-template-columns: minmax(0, 1fr); } }
+.tier { background: var(--panel); border: 1px solid var(--line); border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 12px; position: relative; }
+.tier.pick { border: 2px solid var(--ink); }
+.tier .badge { position: absolute; top: -11px; left: 22px; background: var(--ink); color: var(--bg); font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 999px; }
+.tier h3 { margin: 0; font: 700 22px/1.1 "Inter Tight", Inter, sans-serif; letter-spacing: -.025em; }
+.tier .big { font: 800 34px/1 "Inter Tight", Inter, sans-serif; letter-spacing: -.04em; }
+.tier .big small { font: 500 13px Inter, sans-serif; color: var(--ink-2); letter-spacing: 0; margin-left: 4px; }
+.tier ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 14px; color: var(--ink-2); flex: 1; }
+.tier li::before { content: "✓"; color: var(--signal); font-weight: 700; margin-right: 8px; }
+.tier code { font-family: "JetBrains Mono", monospace; font-size: 12px; background: var(--panel-2); border-radius: 8px; padding: 8px 10px; border: 1px solid var(--line); overflow-x: auto; white-space: nowrap; }
+
+/* --- FAQ ------------------------------------------------------------------ */
+.faq { margin-top: 26px; border-top: 1px solid var(--line); }
+.faq details { border-bottom: 1px solid var(--line); padding: 4px 0; }
+.faq summary { cursor: pointer; list-style: none; padding: 16px 32px 16px 0; font: 600 16.5px/1.35 Inter, sans-serif; position: relative; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: "+"; position: absolute; right: 4px; top: 12px; font-size: 22px; font-weight: 400; color: var(--ink-2); transition: transform .2s; }
+.faq details[open] summary::after { transform: rotate(45deg); }
+.faq details p { margin: 0 0 16px; color: var(--ink-2); font-size: 15px; line-height: 1.65; max-width: 70ch; }
+
 /* --- sections ------------------------------------------------------------- */
 section.band { border-top: 1px solid var(--line); }
 section.band > .wrap { padding-block: 72px; }
@@ -457,8 +497,9 @@ footer p { margin: 6px 0 0; font-size: 12.5px; max-width: 54ch; line-height: 1.6
     <nav class="toplinks" aria-label="Sections">
       <a href="#how">How it works</a>
       <a href="#console-band">The app</a>
-      <a href="#autopilot">Autopilot</a>
-      <a href="#limits">Safety</a>
+      <a href="#platforms">Platforms</a>
+      <a href="#modes">Modes</a>
+      <a href="#faq">FAQ</a>
     </nav>
     <a class="pill go small topcta" href="#console">Open the demo</a>
   </div>
@@ -478,6 +519,13 @@ footer p { margin: 6px 0 0; font-size: 12.5px; max-width: 54ch; line-height: 1.6
     <div class="facts" id="facts"></div>
   </div>
 </header>
+
+<div class="strip">
+  <div class="wrap">
+    <p>Reads postings from the boards and applicant tracking systems you already apply through</p>
+    <div class="marks" id="marks"></div>
+  </div>
+</div>
 
 <section class="band" id="how">
   <div class="wrap">
@@ -880,9 +928,105 @@ careeros autopilot install       <span class="c"># cron + systemd timer, every 4
   </div>
 </section>
 
+<section class="band" id="platforms">
+  <div class="wrap">
+    <p class="eyebrow dark">12 · platforms</p>
+    <h2 class="sec">One agent, wherever you check in.</h2>
+    <p class="body prose">The same engines sit behind every surface, so a match score or a verdict
+      never differs between your phone and your terminal.</p>
+    <div class="plats">
+      <article class="plat"><div class="ico">◎</div><h3>Web</h3>
+        <p>The full app in a browser, served by the API you run.</p>
+        <code>careeros serve</code></article>
+      <article class="plat"><div class="ico">▣</div><h3>iOS and Android</h3>
+        <p>One Expo codebase. Approve the queue from your phone over your own network.</p>
+        <code>npx expo start</code></article>
+      <article class="plat"><div class="ico">›_</div><h3>Command line</h3>
+        <p>Every action, scriptable. The four-hour cycle installs as a cron job or systemd timer.</p>
+        <code>careeros autopilot install</code></article>
+      <article class="plat"><div class="ico">{ }</div><h3>REST API</h3>
+        <p>Bearer-token API with CORS rules, so anything you build can drive it too.</p>
+        <code>GET /api/autopilot/queue</code></article>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="modes">
+  <div class="wrap">
+    <p class="eyebrow dark">13 · modes</p>
+    <h2 class="sec">Pick how hands-off it runs.</h2>
+    <p class="body prose">Every mode is the whole product. They differ only in what happens once an
+      application is ready, and you can change mode at any time.</p>
+    <div class="tiers">
+      <article class="tier">
+        <h3>Dry run</h3>
+        <div class="big">0<small>sent</small></div>
+        <ul>
+          <li>Finds, ranks and tailors every pass</li>
+          <li>Reports exactly what it would send</li>
+          <li>The default when you turn it on</li>
+        </ul>
+        <code>careeros autopilot enable</code>
+      </article>
+      <article class="tier pick">
+        <span class="badge">Recommended</span>
+        <h3>With your sign-off</h3>
+        <div class="big">1 tap<small>per application</small></div>
+        <ul>
+          <li>Ready applications wait in a queue</li>
+          <li>Approve re-checks every rule, then sends</li>
+          <li>Pass, and it never comes back</li>
+        </ul>
+        <code>careeros autopilot set --live</code>
+      </article>
+      <article class="tier">
+        <h3>Hands off</h3>
+        <div class="big" id="capBig">15<small>a day, max</small></div>
+        <ul>
+          <li>Sends anything that clears the guardrails</li>
+          <li>Caps per run and per day, quiet hours</li>
+          <li>Replies tracked and drafted for you</li>
+        </ul>
+        <code>--require-approval no</code>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="faq">
+  <div class="wrap narrow">
+    <p class="eyebrow dark">14 · faq</p>
+    <h2 class="sec">What people ask before turning it on.</h2>
+    <div class="faq">
+      <details open><summary>Will it apply to jobs I don't want?</summary>
+        <p>Not unless you let it. It starts as a dry run, then asks before each send. Your match
+          floor, company block and allow lists, countries, salary floor and daily caps all apply
+          before anything is even queued.</p></details>
+      <details><summary>Can it make things up on my résumé?</summary>
+        <p>No. Résumés are assembled only from evidence you marked verified, and a checker that
+          never calls a model re-derives every claim from the finished text. One unsupported claim
+          blocks the document.</p></details>
+      <details><summary>Does it apply on LinkedIn or Indeed?</summary>
+        <p>It finds their postings through Google Jobs and the aggregators, then prepares the
+          application for you to submit. It will not sign in as you or get past their bot
+          protection, because that gets accounts restricted.</p></details>
+      <details><summary>What about visa sponsorship?</summary>
+        <p>A posting that says nothing is marked unknown, never assumed fine. A posting that says
+          it cannot sponsor stops the application outright, whatever your settings.</p></details>
+      <details><summary>Does it read my email?</summary>
+        <p>Only if you connect Gmail, through Google's consent screen with read and draft access.
+          It never asks for a password. Replies about salary or immigration stay drafts until you
+          send them yourself.</p></details>
+      <details><summary>Do I need an AI key?</summary>
+        <p>No. Every step has a deterministic path. A model key makes classification and wording
+          sharper and turns on the conversational agent.</p></details>
+    </div>
+  </div>
+</section>
+
 <section class="band" id="limits">
   <div class="wrap">
-    <p class="eyebrow dark">12 · limits</p>
+    <p class="eyebrow dark">15 · limits</p>
     <h2 class="sec">The safest tool is the one that does not exist.</h2>
     <p class="body prose">The agent is not restricted from these actions by a prompt or a policy check.
       The tools were never built, so there is nothing to jailbreak. Every registry build asserts the list
@@ -896,7 +1040,7 @@ careeros autopilot install       <span class="c"># cron + systemd timer, every 4
 
 <section class="band" id="run">
   <div class="wrap">
-    <p class="eyebrow dark">13 · running it</p>
+    <p class="eyebrow dark">16 · running it</p>
     <h2 class="sec">The demo is frozen. The system is not.</h2>
     <p class="body prose">Everything above is captured output. To run the real thing — live job sources,
       a real agent loop, Gmail drafts that wait for your approval — clone the repository and start the
@@ -1478,6 +1622,14 @@ booted = true;
   /* --- ATS ------------------------------------------------------------- */
   const ats = F.atsReport;
 
+
+  /* --- source strip and mode caps --------------------------------------- */
+  const MARKS = ["greenhouse", "lever", "ashby", "smartrecruiters", "workable", "google_jobs", "adzuna", "usajobs", "dice", "ziprecruiter"];
+  const byId = Object.fromEntries(F.sources.providers.map((r) => [r.id, r]));
+  document.getElementById("marks").innerHTML = MARKS.filter((id) => byId[id])
+    .map((id) => `<span>${esc(byId[id].label.replace(/ \(.*\)| boards/g, ""))}</span>`).join("");
+  document.getElementById("capBig").innerHTML =
+    `${F.autopilot.policy.max_per_day}<small>a day, max</small>`;
   /* --- how it works: the four mock-ups ---------------------------------- */
   const ranked = F.jobs.jobs.slice(0, 5);
   document.getElementById("mockFind").innerHTML =

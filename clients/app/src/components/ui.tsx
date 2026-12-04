@@ -219,6 +219,29 @@ export function FilterChip({
   );
 }
 
+/**
+ * The top of every tab: a small mono label, one large headline, one line of
+ * context. Gives each screen the same editorial opening as Autopilot.
+ */
+export function PageHeader({
+  label,
+  title,
+  subtitle,
+}: {
+  label: string;
+  title: string;
+  subtitle?: string;
+}) {
+  const p = usePalette();
+  return (
+    <View style={{ paddingTop: spacing.md, paddingBottom: spacing.lg }}>
+      <Text style={[type.mono, { color: p.signal, fontSize: 11.5 }]}>{label.toLowerCase()}</Text>
+      <Text style={[type.h1, { color: p.ink, fontSize: 28, marginTop: spacing.xs }]}>{title}</Text>
+      {subtitle ? <Body muted style={{ marginTop: spacing.xs, maxWidth: 620 }}>{subtitle}</Body> : null}
+    </View>
+  );
+}
+
 /** "01 · find" -- the numbered stage label used across the autopilot. */
 export function StepLabel({ index, label, live }: { index: number; label: string; live?: boolean }) {
   const p = usePalette();
@@ -393,7 +416,7 @@ export function ListScreen<T>({
         {header}
         {error ? <ErrorNote message={error} onRetry={onRetry} /> : null}
         {loading ? <Loading /> : null}
-        {!loading && !error && items.length === 0 ? <Empty message={emptyMessage} /> : null}
+        {!loading && !error && items.length === 0 && emptyMessage ? <Empty message={emptyMessage} /> : null}
         {items.map(renderItem)}
       </View>
     </ScrollView>

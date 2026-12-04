@@ -28,6 +28,7 @@ import {
   SectionTitle,
   Small,
   StatTile,
+  PageHeader,
 } from '../../src/components/ui';
 import { ProviderRow, ProviderState } from '../../src/api';
 import { useAction, useQuery, useSession } from '../../src/hooks';
@@ -72,6 +73,7 @@ export default function Sources() {
 
   return (
     <Screen>
+      <PageHeader label="sources" title="Where the jobs come from." subtitle="Every board, by a route it permits. Boards that forbid automation say so." />
       <Panel>
         <Row gap={spacing.md}>
           <StatTile value={status.data.ready} label="Ready" />
